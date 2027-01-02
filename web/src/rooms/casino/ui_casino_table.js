@@ -355,7 +355,7 @@ function splitPanel(x, v) {
 function tableSaid(s, v) {
   const now = Date.now(), last = Object.entries(s.bub).filter(([, b]) => b && b.until > now && !b.shout).sort((a, b) => (b[0] === "dealer") - (a[0] === "dealer") || b[1].until - a[1].until)[0], // 荷官拆牌開場先說（旅客的話留比較久，不讓它蓋掉）
     who = last && (last[0] === "dealer" ? { nick: CAS_TEXT.dealer } : v.seats.find(x => x.uid === last[0]));
-  return who ? h("p", { class: "blackjack-said", role: "status" }, h("b", null, (last[0] === "dealer" ? who.nick : cutNick(who.nick)) + "："), String(last[1].text)) : null;
+  return who ? h("p", { class: last[0] === "dealer" ? "blackjack-said dealer" : "blackjack-said", role: "status" }, h("b", null, (last[0] === "dealer" ? who.nick : cutNick(who.nick)) + "："), String(last[1].text)) : null;
 }
 // 桌緣那壹條：下注、要牌停牌、等別人、結果，高度都壹樣，桌子不會跳
 function railParts(s, v, me) {

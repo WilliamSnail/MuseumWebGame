@@ -177,10 +177,13 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
     const W = window.innerWidth, H = window.innerHeight, x = Math.min(W - 1, Math.max(0, r.left + r.width / 2));
     return [.5, .2, .8].some((k) => { const n = document.elementFromPoint(x, Math.min(H - 1, Math.max(0, r.top + r.height * k))); return n && (e === n || e.contains(n) || w.contains(n)); });
   }
+  // 提示挑好位置以後才畫出來的鈕（21 點發完牌才出現的「停牌」）被蓋住了沒。seen＝挑位置時就在的鈕：那些不算，滑頁面時提示才不會一直跳
+  export const lateCovered = (box, els, seen) => Array.from(els).some((e) => { if (seen.has(e)) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top; });
   let dodgeTimer = 0;
   export const dodgeToasts = () => { if (toastWrap) dodge(toastWrap); }; // 量一次要多久用（shot --measure）
   function dodge(w) {
     if (!w.isConnected || !w.offsetHeight) return;
+    w._seen = new WeakSet(document.querySelectorAll(PRESS));
     const now = parseFloat(w.dataset.dy) || 0, r = w.getBoundingClientRect(), H = window.innerHeight, list = around(w, r);
     // 現在這個位置沒蓋到東西就不動
     if (r.top >= 0 && r.bottom <= H && !list.some((x) => x.r.bottom > r.top && x.r.top < r.bottom && onTop(w, x))) return;
@@ -189,7 +192,7 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
     if (all.some((x) => x.bottom > box.top + dy && x.top < box.bottom + dy)) dy = toastShift(box, list.filter((x) => onTop(w, x)).map((x) => x.box), H);
     if (dy !== now) { w.dataset.dy = dy; w.style.translate = dy ? '0 ' + dy + 'px' : ''; }
   }
-  // 位置只在提示跳出來時挑一次（畫面跟著重畫，半秒後再看一次），之後固定：發牌、換步驟、滑頁面都不跳來跳去。只有整則跑出畫面外（畫面換了提示原本的位置）才收回原位
+  // 位置在提示跳出來時挑（畫面跟著重畫，半秒後再看一次），之後固定：滑頁面不跳來跳去。兩種情形才再動：後來才畫出來的鈕被蓋住（翊文：通知不能擋到鈕）就再挑一次；整則跑出畫面外（畫面換了提示原本的位置）就收回原位
   function watchToasts(w) {
     dodge(w);
     setTimeout(() => dodge(w), 500);
@@ -197,7 +200,8 @@ import { EASE, afterAnim, animate, caf, clamp, easeOut3, focusNoScroll, h, hasDO
       const gone = !w.isConnected || !w.children.length, r = !gone && w.getBoundingClientRect();
       if (gone) { clearInterval(dodgeTimer); dodgeTimer = 0; }
       if (gone || (r.height && (r.top < 0 || r.bottom > window.innerHeight))) { w.dataset.dy = 0; w.style.translate = ''; }
-    }, 1000);
+      else if (r.height && w._seen && lateCovered(r, document.querySelectorAll(PRESS), w._seen)) dodge(w);
+    }, 300);
   }
   const armToast = (t) => { clearTimeout(t._fxT); t._fxT = setTimeout(() => dismissToast(t), t._ms); };
   // 放不下的先等（is-wait），等的時候不算時間；有一則收掉就再排一次（12-24：手機賭場兩則一起來，會壓到「發牌」）
