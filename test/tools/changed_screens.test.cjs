@@ -49,4 +49,31 @@ for (const room of ["bank", "crate", "lobby", "gallery"]) {
   const l = C.lists([`web/src/css/rooms/${room}.css`]);
   for (const k of ["ui", "reach"]) if (l[k].run) assert(cloud.plan(k, l[k].list).length >= 1, room + k);
 }
+// shared/ 照改到的函式、資料找（01-02：只改 21 點拆牌，量了全部、48 分鐘）
+const N = require("../../tools/check/changed_names.cjs");
+const src = 'import { a } from "./a.js";\n// 註解\nexport const T = {\n  one: "x",\n  two: {\n    deep: 1,\n  },\n};\nexport function f(x) {\n  return x;\n}\nf(1);\n';
+assert.deepStrictEqual(N.namesAt(src, [1, 2]), [], "只改 import、註解");
+assert.deepStrictEqual(N.namesAt(src, [4]), ["T.one"]);
+assert.deepStrictEqual(N.namesAt(src, [6]), ["T.two"], "裡面還有一層的算外面那個鍵");
+assert.deepStrictEqual(N.namesAt(src, [10]), ["f"]);
+assert.strictEqual(N.namesAt(src, [12]), null, "改到直接執行的那行：整支算");
+assert.deepStrictEqual([...N.keysOf(src, "T")], ["one", "two"]);
+const names = (f, l) => C.pick([f], g, { [f]: l });
+assert.deepStrictEqual(names("shared/casino/core.js", ["casPlay"]), { rooms: ["casino"] }, "拆牌的函式只有賭場在用");
+assert.deepStrictEqual(names("shared/casino/core.js", ["casNum"]), { all: true }, "到處在用的函式照舊全部");
+assert.deepStrictEqual(names("shared/casino/core.js", []), { rooms: ["casino"] }, "那一區的房間一定量");
+assert.deepStrictEqual(C.pick(["web/src/core/mock/table_mock.js", "content/notices/2027-01/x.json"], g), { rooms: ["casino", "lobby"] });
+assert.deepStrictEqual(C.pick(["web/src/core/mock/mail_mock.js"], g), { all: true });
+// 看動畫的那幾支：改到有關的才跑（決定 0310）
+assert.deepStrictEqual(C.playsFor(["web/src/rooms/bank/ui_bank.js", "shared/casino/core.js"]), []);
+assert.deepStrictEqual(C.playsFor(["web/src/core/ui_swap.js"]), ["畫面交換", "換頁卡不卡"]);
+assert.deepStrictEqual(C.playsFor(["tools/check/motion_walk.cjs"]), ["減少動態"], "那支檢查自己改了也跑");
+assert.deepStrictEqual(C.playsFor(["web/src/css/rooms/hall.css"], "+ .x { animation: a 1s infinite; }"), ["放著不動"]);
+for (const [name] of C.PLAY_WHEN) assert(cloud.PLAYS[name], name + " 要是分工認得的名字");
+for (const k of Object.keys(cloud.PLAYS).filter(k => !k.includes(":") && k !== "立體動畫")) assert(C.PLAY_WHEN.some(x => x[0] === k), k + " 沒寫改到什麼才跑（PLAY_WHEN）");
+// 最近真的抓到過的三件，量得到那一格（01-02 決定 0310）
+const picks = files => C.lists(files).reach.list.split(",");
+assert(picks(["web/src/css/rooms/casino/casino.css"]).includes("casino:德州"), "2639 名字鈕被蓋");
+assert(["lobby", "gallery", "casino"].every(x => { const l = picks(["web/src/fx/fx_misc.js", "web/src/css/fx/fx.css"]); return !l[0] || l.includes(x); }), "2664 通知蓋住鈕");
+{ const l = picks(["web/src/css/rooms/hallnow.css", "web/src/css/rooms/gallery_plate.css"]); assert(!l[0] || l.includes("gallery"), "2632 名牌（清單空的＝全部畫面）"); }
 console.log("changed_screens：過");

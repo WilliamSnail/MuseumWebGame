@@ -1,7 +1,9 @@
 // 畫面交換的動畫（web/src/core/ui_swap.js）：照中途的樣子、播的時候按不按得到、播完收乾淨、不支援的瀏覽器照原本的樣子（12-24）。
 // 用法：npm run cloud -- ui --screens 畫面交換 --photos 照片資料夾（在 GitHub 上跑，不佔這台）；本機：node tools/check/swap_check.cjs [--url http://localhost:5173] [--out 照片資料夾]
 // 改了 ui_swap.js、swap.css、看畫那一頁就跑
+// --only 看畫／換房：GitHub 上分兩份跑（01-02：換房間那段偶爾停住，整支 24 分鐘沒量完）
 const fs = require("fs"), path = require("path"), ROOT = path.join(__dirname, "..", ".."), U = require("./ui_check.cjs");
+const ONLY = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : "", on = k => !ONLY || ONLY === k;
 const sleep = ms => new Promise(r => setTimeout(r, ms)), arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; }, out = arg("--out", path.join(ROOT, ".claude/畫面交換")); fs.mkdirSync(out, { recursive: true });
 let bad = 0; const say = (ok, t) => { if (!ok) bad++; console.log((ok ? "✓ " : "✗ ") + t); };
 const HOOK = `window.__errs=[];addEventListener('error',e=>{if(!/^ResizeObserver loop/.test(e.message))__errs.push(e.message)});addEventListener('unhandledrejection',e=>__errs.push('沒接住 '+(e.reason&&e.reason.message||e.reason)));
@@ -25,7 +27,7 @@ window.open1=()=>{const b=document.querySelector('.focus-actions .btn');return !
     const tap = sel => E(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return false;e.click();return true})()`); // 平板直拿的畫面是放大過的，用座標會點歪
     const F = k => `[data-pic="${k}"] .frame`, BACK = ".focus-actions .btn", errs = () => E("__errs.join('｜')");
     const fit = () => E("(()=>{const l=document.querySelector('.focus-layer'),b=document.querySelector('.focus-actions .btn').getBoundingClientRect(),r=l.getBoundingClientRect(),a=document.querySelector('.focus-art'),q=a.getBoundingClientRect(),v=(a.querySelector('svg')||a).getBoundingClientRect();return '框 '+Math.round(q.width)+'x'+Math.round(q.height)+'，畫 '+Math.round(v.width)+'x'+Math.round(v.height)+'，'+a.className+'，按鈕'+(b.bottom<=r.bottom+1?'第一眼看得到':'要往下捲 '+Math.round(b.bottom-r.bottom)+'px')})()");
-    for (const [n, w, h, ph] of [["電腦", 1366, 650, 0], ["手機", 375, 740, 1]]) {
+    for (const [n, w, h, ph] of on("看畫") ? [["電腦", 1366, 650, 0], ["手機", 375, 740, 1]] : []) {
       await size(w, h, ph); await go("main");
       const L = await E("[...document.querySelectorAll('#room [data-pic]:not(.locked)')].filter(e=>!e.querySelector('.ex-san')).map(e=>e.dataset.pic)"); say(L.length > 1, `${n}：牆上不用擲理智的 ${L.length} 件`); const [key, other] = L;
       await pic(n + "_0牆"); await rate(0.01); await click(F(key));
@@ -39,12 +41,13 @@ window.open1=()=>{const b=document.querySelector('.focus-actions .btn');return !
       await rate(1); await E("thaw()"); await E("until(open1)"); await click(BACK); say(await E("until(shut1)"), n + "：關掉收乾淨"); say(!(await errs()), n + "：沒有出錯 " + await errs());
     }
     // 整頁的樣子：今日特展、收藏的畫（框照牆上那款）。要擲理智的會被骰子蓋住，不照
-    for (const [n, w, h, ph] of [["電腦", 1366, 650, 0], ["手機", 375, 740, 1], ["小手機", 360, 640, 1], ["平板直", 820, 1106, 1], ["平板橫", 1180, 746, 1]]) for (const [tab, sel, name] of [["show", "#room [data-pic]:not(:has(.ex-san)) .frame", "特展"], ["collect", ".gw-bar .btn.primary", "收藏"]]) {
+    if (on("看畫")) for (const [n, w, h, ph] of [["電腦", 1366, 650, 0], ["手機", 375, 740, 1], ["小手機", 360, 640, 1], ["平板直", 820, 1106, 1], ["平板橫", 1180, 746, 1]]) for (const [tab, sel, name] of [["show", "#room [data-pic]:not(:has(.ex-san)) .frame", "特展"], ["collect", ".gw-bar .btn.primary", "收藏"]]) {
       await size(w, h, ph); await go(tab); if (!(await tap(sel))) { console.log(`  ${n}${name}：今天沒有可以照的`); continue; }
       const ok = await E("until(open1)"); await sleep(500); await pic(`${n}_整頁_${name}`); console.log(`  ${n}${name}：${await fit()}`); say(ok && !(await errs()), `${n}${name}：開得起來 ${await errs()}`);
     }
     // 換房間：照中途、播的時候再按別間、只播一段、量要等多久
     const at = r => `document.body.dataset.screen==='${r}'`, nav = r => E(`import('/src/core/ui_core.js').then(m=>{m.navTo('${r}');return 1})`);
+    if (on("換房")) {
     for (const [n, w, h, ph] of [["電腦", 1366, 650, 0], ["手機", 375, 740, 1]]) {
       await size(w, h, ph); await go("main"); await nav("lobby"); await E(`until(()=>${at("lobby")}&&!document.documentElement.dataset.vt)`); await sleep(900);
       await pic(n + "_房0大廳"); await rate(0.01); if (ph) await nav("gallery"); else await click('.nav-link[data-room="gallery"]');
@@ -67,6 +70,7 @@ window.open1=()=>{const b=document.querySelector('.focus-actions .btn');return !
     say(here.length > 7 && !(await errs()), `用轉場走過 ${here.length} 個房間（${here.join("、")}），沒有出錯 ${await errs()}`);
     const plain = async t => { const key = await E("[...document.querySelectorAll('#room [data-pic]:not(.locked)')].find(e=>!e.querySelector('.ex-san')).dataset.pic"); await E("window.__n=0;(function k(){if(document.documentElement.dataset.vt)__n++;requestAnimationFrame(k)})()"); await click(F(key)); const a = await E("until(open1)"); await click(BACK); const b = await E("until(shut1)"); say(a && b && !(await E("__n")) && !(await errs()), `${t}：直接換，開得起來、關得掉 ${await errs()}`); };
     await go("main"); await E("document.startViewTransition=undefined"); await plain("不支援的瀏覽器");
+    }
   } finally { B.close(); if (srv.proc) srv.proc.kill(); }
   console.log(bad ? `有 ${bad} 件不對` : "都對"); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error("✗ " + e.stack); process.exit(1); });

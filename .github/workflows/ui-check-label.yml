@@ -70,19 +70,23 @@ jobs:
           UI_SCREENS: ${{ needs.ui.outputs.screens }}
           REACH: ${{ needs.reach.outputs.verdict }}
           REACH_SCREENS: ${{ needs.reach.outputs.screens }}
+          UI_CUT: ${{ needs.ui.outputs.unfinished }}
+          REACH_CUT: ${{ needs.reach.outputs.unfinished }}
           SHA: ${{ github.event.pull_request.head.sha }}
         with:
           script: |
             const E = process.env, MARK = "<!-- ui-check -->", n = context.payload.pull_request.number, repo = context.repo;
             // 只認固定的三種結果和畫面名字裡會有的字，其他一律丟掉
-            const word = v => v === "pass" ? "過" : v === "fail" ? "沒過" : "沒量完（不能當成過了，也不代表壞了）";
+            const word = v => v === "pass" ? "過" : v === "fail" ? "沒過（量到問題）" : v === "both" ? "沒過（量到問題），另外還有沒量完的" : "沒量完，不是量到問題（不能當成過了）";
+            const parts = t => String(t || "").split(",").filter(x => /^[\p{L}\p{N}（）:+_ ]{1,40}$/u.test(x)).slice(0, 8);
             const names = t => String(t || "").split(",").filter(x => /^[\p{L}\p{N}:+_.,?=&\-]{1,60}$/u.test(x));
-            const row = (title, v, bad, run, pick) => {
+            const row = (title, v, bad, run, pick, cut) => {
               if (run === "false") return `- ${title}：沒有要量的（沒改到畫面）`;
               const got = names(pick), what = run !== "true" ? "" : pick ? `量了 ${got.length} 個：${got.slice(0, 20).map(x => "`" + x + "`").join("、")}${got.length > 20 ? " …" : ""}` : "量了全部";
-              return `- ${title}：${word(v)}${v === "fail" && names(bad).length ? `（沒過的：${names(bad).slice(0, 10).map(x => "`" + x + "`").join("、")}）` : ""}${what ? "。" + what : ""}`;
+              const left = parts(cut).length ? `。沒量完的份：${parts(cut).join("、")}` : "";
+              return `- ${title}：${word(v)}${(v === "fail" || v === "both") && names(bad).length ? `（沒過的：${names(bad).slice(0, 10).map(x => "`" + x + "`").join("、")}）` : ""}${left}${what ? "。" + what : ""}`;
             };
-            const body = [MARK, `量畫面的結果（版本 ${String(E.SHA).slice(0, 9)}）`, row("版面", E.UI, E.UI_SCREENS, E.UI_RUN, E.UI_PICK), row("點擊", E.REACH, E.REACH_SCREENS, E.REACH_RUN, E.REACH_PICK),
+            const body = [MARK, `量畫面的結果（版本 ${String(E.SHA).slice(0, 9)}）`, row("版面", E.UI, E.UI_SCREENS, E.UI_RUN, E.UI_PICK, E.UI_CUT), row("點擊", E.REACH, E.REACH_SCREENS, E.REACH_RUN, E.REACH_PICK, E.REACH_CUT),
               `紀錄：${context.serverUrl}/${repo.owner}/${repo.repo}/actions/runs/${context.runId}`, "沒過的先看是不是這次改到的畫面；要重量，在紀錄頁按 Re-run failed jobs，只跑沒過的。結果留在這裡就好，不用再推日誌。能不能合併照舊看 test。"].join("\n");
             const list = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: n, per_page: 100 });
             const old = list.find(c => c.user.login === "github-actions[bot]" && String(c.body).startsWith(MARK));

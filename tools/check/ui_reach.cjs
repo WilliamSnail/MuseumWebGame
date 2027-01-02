@@ -192,13 +192,15 @@ async function one(B, base, scr, size, wait) {
   const [w, h, m] = SIZES[size];
   await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m, screenOrientation: turned(w, h) });
   await B.send("Emulation.setTouchEmulationEnabled", { enabled: !!m, maxTouchPoints: m ? 5 : 0 });
-  await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); B.takeErrors();
+  const at = s => { B.at = s; }; // 沒回應的時候講得出停在哪一步（01-02：德州電腦版第壹次開偶爾 120 秒沒回應）
+  at("開網頁"); await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); B.takeErrors();
   await B.send("Page.navigate", { url: `${base}/?uichk=${Date.now()}&taskbar${q ? "&" + q : ""}#${encodeURIComponent(id)}` });
-  await sleep(wait); await B.evaluate(SETTLED);
+  at("等畫面停下來"); await sleep(wait); await B.evaluate(SETTLED);
   await B.evaluate("document.body.classList.add('orient-skip')");
   if (/^(casino|bank|pass|crate)/.test(id)) { await B.evaluate(U.DISMISS); await sleep(400); await B.evaluate(U.DISMISS); await sleep(200); }
-  await U.rightPage(B.evaluate, scr);
-  if (js) { await B.evaluate(js); await sleep(900); await B.evaluate(SETTLED); }
+  at("認畫面"); await U.rightPage(B.evaluate, scr);
+  if (js) { at("照步驟按"); await B.evaluate(js); await sleep(900); at("按完等停下來"); await B.evaluate(SETTLED); }
+  at("量按鈕");
   let r = await look(B, size, shotsOf(scr, size));
   for (let i = 0; i < 3 && !r.n; i++) { await sleep(2000); r = await look(B, size, shotsOf(scr, size)); }
   if (!r.n) throw new Error("一個能按的東西都沒有：畫面沒有畫出來");
@@ -216,13 +218,13 @@ async function resize(B, size) {
 async function twice(f, keep) { try { return await f(); } catch (e) { if (!/沒有畫出來|沒有回應/.test(e.message)) throw e; keep(); return Object.assign(await f(), { redo: 1 }); } }
 const bad = r => !r.n || r.hscroll > 1 || ["hit", "float", "cut", "part", "lost", "nest", "hid", "clash", "thin"].some(k => (r[k] || []).length);
 // 一格最多等這麼久（毫秒）：網頁沒有回應就不等了，重開網頁再量。以前會一直等，一格卡住，整台等到時間到，那一台全部不算（12-25）
-const soon = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(`${what} 等了 ${ms / 1000} 秒沒有回應`)), ms); })]).finally(() => clearTimeout(t)); };
+const soon = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(`${typeof what === "function" ? what() : what} 等了 ${ms / 1000} 秒沒有回應`)), ms); })]).finally(() => clearTimeout(t)); };
 // 壹個畫面的好幾種大小：第壹種開網頁，後面的換大小；有問題的重開網頁再量
 async function many(B, base, screen, sizes, wait, push) {
   let first = true;
   for (const z of sizes) {
     let r = null, again = first; const was = [], t0 = Date.now();
-    try { if (!first) { r = await soon(resize(B, z), 60000, z).catch(() => null); again = !r || bad(r); } if (again) { r = await twice(() => soon(one(B, base, screen, z, wait), 120000, z), () => was.push(...B.takeErrors())); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
+    try { if (!first) { r = await soon(resize(B, z), 60000, z).catch(() => null); again = !r || bad(r); } if (again) { r = await twice(() => soon(one(B, base, screen, z, wait), 120000, () => `${z}（停在「${B.at}」這一步）`), () => { was.push(...B.takeErrors()); console.log(`⚠ 重開網頁再量：${keyOf(screen)} ${z}（第壹次停在「${B.at}」）`); }); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
     if (z === SW.SIZE && !r.error) await SW.swipe(B.evaluate, B.send, SHOTS && (async () => { await sleep(300); const s = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 85 }), d = (s.result || s).data; if (d) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `到底_${keyOf(screen)}.jpg`.replace(/[\s\\/:*?"<>|]/g, "-")), Buffer.from(d, "base64")); } })).then(x => { r.swipe = x; r.swipefail = SW.fails(x); }, e => { r.swipe = { need: false, error: e.message }; console.log(`\n滑動量不了 ${keyOf(screen)}：${e.message}`); }); /* 手機滑不滑得動（ui_swipe.cjs） */
     if (screen.id === TN.SCREEN && !screen.js && TN.SIZES.includes(z) && !r.error) r.turn = await B.evaluate(TN.TURN);
     if (WHOLE) await soon(whole(B, screen, z), 10000, "拍照").catch(() => null); // 出錯的也拍：最需要看的就是那張（12-25）
