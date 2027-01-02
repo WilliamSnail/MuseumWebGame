@@ -8,6 +8,7 @@
       "id": "7a",
       "line": "w52-pillow",
       "title": "最老那本書的第壹章",
+      "layout": "two",
       "spine": "第壹章",
       "unlock": {
         "type": "now"
@@ -25,6 +26,7 @@
       "id": "7end",
       "line": "w52-pillow",
       "title": "安靜下來的館",
+      "layout": "two",
       "spine": "安靜",
       "unlock": {
         "type": "now"
@@ -40,6 +42,7 @@
       "id": "7main",
       "line": "main-s2",
       "title": "第陸章　三格表",
+      "layout": "two",
       "spine": "第陸章",
       "unlock": {
         "type": "now"

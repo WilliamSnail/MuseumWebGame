@@ -1,5 +1,5 @@
 // ================================================================
-//  圖書館的圖（12-22）：六類書的封面、「地圖」頁籤的摺紙地圖。只有畫法，不碰畫面。
+//  圖書館的圖（12-22）：六類書的封面、「地圖」頁籤的摺紙地圖、攤開的兩頁紙（01-02）。只有畫法，不碰畫面。
 //  封面和頁籤先畫成圖檔放 web/public/ui_skin/：改了這支要重跑 node tools/assets/origin_art.cjs
 //  紋章（EMBLEM）也給書櫃的類別書籤用，書和書籤才認得出是同壹類。
 // ================================================================
@@ -42,4 +42,21 @@ export function mapTabSvg(w, h, on) {
     <path d="M${w * .87 - 4} ${h * .5 - 1}l8 8m0-8l-8 8" stroke="#b3231a" stroke-width="2.600" stroke-linecap="round"/>
     <g transform="translate(${w * .115} ${h * .33})" stroke="#4a2c12"><circle r="6.500" fill="${sea}" stroke-width="1"/><path d="M0-9L2 0L0 9L-2 0z" fill="#4a2c12" stroke="none"/><path d="M0-9L2 0H-2z" fill="#b3231a" stroke="none"/></g>
     <path d="${edge}" fill="none" stroke="${on ? "#ffd86b" : "#4a2f16"}" stroke-width="${on ? 2.400 : 1.400}" stroke-linejoin="round"/></svg>`;
+}
+// 封面裡（01-02）：攤開的書左邊那壹面，半透明，蓋在書的顏色上。皮折進來壹圈，中間貼壹張紙，右邊靠書背
+export function insideSvg() {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 600" width="480" height="600"><defs><linearGradient id="s"><stop offset=".72" stop-opacity="0"/><stop offset=".9" stop-opacity=".16"/><stop offset="1" stop-opacity=".6"/></linearGradient><linearGradient id="d" x2="0" y2="1"><stop offset="0" stop-opacity=".16"/><stop offset="1" stop-opacity=".42"/></linearGradient></defs>
+    <path d="M0 0H480V600H0z" fill="url(#d)"/><path d="M22 22H480V578H22z" fill="#e9d3a0" fill-opacity=".07" stroke="#000" stroke-opacity=".4" stroke-width="2"/><path d="M34 34H480M34 34V566M34 566H480" fill="none" stroke="#e2bd6c" stroke-opacity=".7" stroke-width="1.500"/>
+    <path d="M0 0H480V600H0z" fill="url(#s)"/></svg>`;
+}
+// 攤開的兩頁紙（01-02）：左半張、右半張，網頁的底和翻起來的那張紙（fx/page_3d.js）用同壹張，翻的時候才不會跳。note：羊皮紙的圖（data: 網址）
+export function spreadSvg(note) {
+  const W = 480, H = 600, k = 5.500, stops = a => a.map(([o, c, v]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${v}"/>`).join("");
+  const half = (x, id) => `<g transform="translate(${x} 0)" clip-path="url(#c${id})"><path d="M0 0H${W}V${H}H0z" fill="#dec990"/><image href="${note}" x="${-W * .55}" y="${-H * .15}" width="${W * 2.1}" height="${H * 1.3}" preserveAspectRatio="none"${id === "r" ? ` transform="rotate(180 ${W / 2} ${H / 2})"` : ""}/><path d="M0 0H${W}V${H}H0z" filter="url(#n)"/><path d="M0 0H${W}V${H}H0z" fill="url(#e${id})"/><path d="M0 0H${W}V${H}H0z" fill="url(#s${id})"/></g>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W * 2} ${H}" width="${W * 2}" height="${H}"><defs>
+    <clipPath id="cl"><path d="M${k} 0H${W}V${H}H${k}q-${k} 0-${k}-${k}V${k}q0-${k} ${k}-${k}z"/></clipPath><clipPath id="cr"><path d="M0 0H${W - k}q${k} 0 ${k} ${k}V${H - k}q0 ${k}-${k} ${k}H0z"/></clipPath>
+    <filter id="n" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".03 .035" numOctaves="6" seed="5"/><feColorMatrix values="0 0 0 0 .43  0 0 0 0 .3  0 0 0 0 .12  0 0 0 -.55 .31"/></filter>
+    <linearGradient id="el">${stops([[0, "#966e37", .25], [.08, "#966e37", 0]])}</linearGradient><linearGradient id="er" x1="1" x2="0">${stops([[0, "#966e37", .25], [.08, "#966e37", 0]])}</linearGradient>
+    <linearGradient id="sl">${stops([[.7, "#6e4b1e", 0], [.86, "#6e4b1e", .1], [.97, "#503212", .34], [1, "#321c08", .62]])}</linearGradient>
+    <linearGradient id="sr" x1="1" x2="0">${stops([[.66, "#fff4d2", 0], [.84, "#fff4d2", .22], [.92, "#6e4b1e", .14], [1, "#462a0e", .48]])}</linearGradient></defs>${half(0, "l")}${half(W, "r")}</svg>`;
 }

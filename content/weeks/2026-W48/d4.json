@@ -8,6 +8,7 @@
       "id": "4a",
       "line": "w48-plates",
       "title": "不敢移的箱子",
+      "layout": "one",
       "spine": "招領箱",
       "unlock": {
         "type": "now"

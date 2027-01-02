@@ -8,6 +8,7 @@
       "id": "7a",
       "line": "w47-count",
       "title": "池邊的門檻",
+      "layout": "two",
       "spine": "門檻",
       "unlock": {
         "type": "now"
@@ -23,6 +24,7 @@
       "id": "7end",
       "line": "w47-count",
       "title": "多出來的那壹畫",
+      "layout": "right",
       "spine": "結局",
       "unlock": {
         "type": "now"
@@ -41,6 +43,7 @@
       "id": "7main",
       "line": "main-s1",
       "title": "第壹章　多壹隻",
+      "layout": "two",
       "spine": "第壹章",
       "unlock": {
         "type": "now"

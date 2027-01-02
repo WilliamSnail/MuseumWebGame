@@ -8,6 +8,7 @@
       "id": "7a",
       "line": "w49-frames",
       "title": "找回來的名冊",
+      "layout": "two",
       "spine": "名冊",
       "unlock": {
         "type": "now"
@@ -25,6 +26,7 @@
       "id": "7end",
       "line": "w49-frames",
       "title": "還沒印完的那壹碼",
+      "layout": "two",
       "spine": "結局",
       "unlock": {
         "type": "now"
@@ -42,6 +44,7 @@
       "id": "7main",
       "line": "main-s1",
       "title": "第參章　回來的畫",
+      "layout": "two",
       "spine": "第參章",
       "unlock": {
         "type": "now"

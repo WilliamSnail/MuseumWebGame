@@ -8,6 +8,7 @@
       "id": "1a",
       "line": "w49-frames",
       "title": "朝著牆的畫",
+      "layout": "two",
       "spine": "朝著牆",
       "unlock": {
         "type": "now"
@@ -25,6 +26,7 @@
       "id": "1b",
       "line": "w49-frames",
       "title": "不是信箱來的",
+      "layout": "right",
       "spine": "濕的信",
       "unlock": {
         "type": "find",

@@ -3,7 +3,7 @@
   "holiday": null,
   "board": "招領箱裡多了半包瓜子；書架多了 1 本書。",
   "books": [
-    { "id": "4a", "line": "lost", "title": "半包瓜子", "spine": "瓜子", "unlock": { "type": "now" },
+    { "id": "4a", "line": "lost", "title": "半包瓜子", "layout": "two", "spine": "瓜子", "unlock": { "type": "now" },
       "pages": [
         "第四張招領單，夾在半包瓜子裡。\n「拾得地點：B1，那張空椅子下面。」",
         "警衛記得那張椅子。\n椅墊壹直是溫的，\n旁邊壹直有瓜子殼。",

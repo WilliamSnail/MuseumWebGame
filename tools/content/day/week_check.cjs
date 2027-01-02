@@ -300,6 +300,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     else {
       text(rw + ".story.title", r.story.title, LIMITS.bookTitle);
       if (!Array.isArray(r.story.pages) || r.story.pages.length < 1 || r.story.pages.length > NC.storyPagesMax) E(rw + ".story.pages", `要 1～${NC.storyPagesMax} 頁`);
+      else if (r.story.layout !== undefined && !["two", "right", "one"].includes(r.story.layout)) E(rw + ".story", "layout 只能寫 two（攤開左右兩頁）、right（第 1 頁放右邊）、one（一次一頁）；沒寫就是一次一頁");
       else r.story.pages.forEach((p, i) => text(`${rw}.story.pages[${i}]`, p, NC.pageMax));
     }
   };
@@ -360,6 +361,7 @@ function checkOnce({ files = {}, bad = [], ledger = null, settings = null, today
     text(where + ".spine", b.spine, LIMITS.spine);
     if (!Array.isArray(b.pages) || b.pages.length < 2 || b.pages.length > 6) E(where, "pages 要 2～6 頁");
     else b.pages.forEach((p, i) => text(`${where}.pages[${i}]`, p, LIMITS.page));
+    if (b.layout !== undefined && !["two", "right", "one"].includes(b.layout)) E(where, "layout 只能寫 two（攤開左右兩頁）、right（第 1 頁放右邊）、one（一次一頁）；沒寫就是一次一頁");
     text(where + ".hint", b.hint, LIMITS.bookHint, { optional: true });
     if (b.big !== undefined && (b.big !== true || !(ctx.mainLine && ctx.mainLine.has(b.line)))) E(where, "big 只能寫 true，而且只放在主線（kind main）的書上（大揭曉那本，打開時會轟壹聲）");
     if (b.ending) { if (n !== 7 || ctx.spare) E(where, "ending 只能放在週日（d7）"); return; }

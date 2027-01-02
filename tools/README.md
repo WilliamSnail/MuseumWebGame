@@ -118,7 +118,7 @@
 | 量每頂帽子的平面圖實際多大（加新帽子、改畫法要重跑） | `npm run heavy -- run node tools/assets/hat_fit.cjs` |
 | **立體動畫（three.js）拍照**：每一種照幾個時間點，看有沒有演、演完收乾淨（開著「減少動態」跑，照演）。改了 `web/src/fx/*_3d.js` 就跑。速度不能用這支量（GitHub 沒有顯示卡）。每開一次網頁都用新的瀏覽器、限時 180 秒；`--same` 是同一個瀏覽器、只記錄不擋（每天那份「換頁卡不卡」） | `npm run cloud -- ui --screens 立體動畫:展廳亮燈 --photos 資料夾`，全部就寫 `立體動畫`（`tools/check/fx_shot.cjs`；加一種在 `CASES` 加一行）。全部跑時拆成幾份（`cloud_check.cjs` 的 `FX_PARTS`），某份超過 10 分鐘就加一份 |
 | 裝置開著「減少動態」時，賽馬和拆布包照樣演、演得完、按鈕不卡住 | `npm run cloud -- ui --screens 減少動態 --photos 資料夾`（`tools/check/motion_walk.cjs`） |
-| **書拉著翻**：真的拉一遍（翻過去、彈回、甩、選字、捲頁、取消、讀完只算一次、收乾淨、沒有顯示卡）。改了書的翻頁就跑 | `npm run cloud -- ui --screens 圖書館:拉著翻 --photos 資料夾`（`tools/check/page_drag.cjs`；本機量快慢加 `--slow 4`） |
+| **書拉著翻**：真的拉一遍（翻過去、彈回、甩、選字、捲頁、取消、讀完只算一次、左右兩頁、拉寬拉窄停在同一頁、收乾淨、沒有顯示卡）。改了書的翻頁就跑 | `npm run cloud -- ui --screens 圖書館:拉著翻 --photos 資料夾`（`tools/check/page_drag.cjs`；本機量快慢加 `--slow 4`） |
 | **籌碼怎麼掉，先算好存成數字**：用物理套件算六種掉法，寫進 `web/src/rooms/casino/casino_chip_fall.js`，遊戲只照著播。想換重力、高度才跑；套件要另外裝，不進 package.json | `node tools/dev/chip_fall_bake.cjs`（怎麼裝看檔頭） |
 | 有檔案沒載到時玩家看到什麼：打包版一次擋一個檔，看「重新整理」看不看得到、按不按得到、檔案回來後開不開得了館；也看網路很慢、後來才載的沒載到 | `npm run cloud -- ui --screens 檔案沒載到 --photos 資料夾`（`tools/check/load_fail_check.cjs`） |
 | 舊網頁一定要重新整理（`NUM.need`）：打包版假裝館裡換了新的，看有沒有蓋住、按得到、拿到舊的時候進不進得去 | `npm run cloud -- ui --screens 檔案沒載到:舊網頁 --photos 資料夾` |

@@ -8,6 +8,7 @@
       "id": "2a",
       "line": "w52-pillow",
       "title": "衣帽架上的運動服",
+      "layout": "two",
       "spine": "運動服",
       "unlock": {
         "type": "now"
@@ -25,6 +26,7 @@
       "id": "2s",
       "line": "season-2026-winter",
       "title": "冬至的湯圓",
+      "layout": "right",
       "spine": "湯圓",
       "unlock": {
         "type": "now"

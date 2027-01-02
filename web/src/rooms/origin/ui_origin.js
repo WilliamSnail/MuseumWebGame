@@ -140,6 +140,7 @@ SCREENS.origin = (root, params) => {
     main.dataset.from = from || (page === "case" ? "書櫃" : "書桌");
     main.querySelectorAll(".og-bk.on").forEach(x => x.classList.remove("on"));
     main.querySelectorAll(".og-case .og-bk").forEach(x => { if (x.dataset.key === e.key) x.classList.add("on"); });
+    reader.className = "reader og-c-" + e.cat; // 攤開的書，外圈露出來的封面跟書架上同壹色
     if (e.state !== "locked") { e.run(reader); return; }
     snd("eerie", 1);
     reader.replaceChildren(h("div", { class: "book sealed-book" }, bookBack(reader), h("h2", { class: "book-title" }, e.seal ? "還打不開的續集" : "還打不開的書"), h("p", { class: "book-hint" }, icon("key"), " 怎麼打開"), h("p", { class: "sealed-hint" }, e.hint), cover(e)));

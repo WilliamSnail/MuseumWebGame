@@ -3,7 +3,7 @@
   "holiday": null,
   "board": "最新的招領單上，只寫了「名字」兩個字；書架多了 1 本書。",
   "books": [
-    { "id": "6a", "line": "lost", "title": "失物：壹個名字", "spine": "名字", "unlock": { "type": "now" },
+    { "id": "6a", "line": "lost", "title": "失物：壹個名字", "layout": "two", "spine": "名字", "unlock": { "type": "now" },
       "pages": [
         "第六張招領單幾乎是空白的。\n只有「拾得物」那壹欄，寫著兩個字：\n「名字」。",
         "警衛問了館裡每壹隻佩佩。\n有壹隻說，牠的名字壹直都在。\n有壹隻說，牠還沒有名字。",

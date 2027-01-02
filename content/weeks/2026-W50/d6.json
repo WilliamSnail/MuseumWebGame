@@ -8,6 +8,7 @@
       "id": "6a",
       "line": "w50-ledger",
       "title": "最後壹號",
+      "layout": "one",
       "spine": "地下收藏目錄",
       "unlock": {
         "type": "now"
@@ -26,6 +27,7 @@
       "id": "6b",
       "line": "w50-ledger",
       "title": "退回來的",
+      "layout": "two",
       "spine": "借畫的背面",
       "unlock": {
         "type": "now"

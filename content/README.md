@@ -119,6 +119,7 @@ content/
   "books": [                     // 1–2 本
     { "id": "1a", "line": "lost", "title": "招領箱", "spine": "招領箱", "unlock": { "type": "now" },
       "pages": ["守夜的警衛在值班紀錄上寫：\n「凌晨三點，B1 樓梯口多了壹個木箱。」", "…"] },
+    // 電腦夠寬時書會攤開左右兩頁；在 title 後面用 "layout" 指定怎麼攤開："two" 打開就是第 1、2 頁；"right" 第 1 頁放右邊，之後 2-3、4-5；"one" 一次一頁。沒寫就一次一頁（賭場小故事的 story 也一樣）
     { "id": "1b", "line": "lost", "title": "第壹張招領單", "spine": "招領單", "unlock": { "type": "find", "room": "box" }, "pages": ["…", "…"] }
   ],
   "daily": [                     // 2026-11-21 起 6 個（有積分，看 schedule/rules.md 一之十二）；更早的天 3 個。下面是舊格式的例子

@@ -9,6 +9,7 @@
       "id": "6a",
       "line": "w52-pillow",
       "title": "閉館前巡壹圈",
+      "layout": "two",
       "spine": "巡館",
       "unlock": {
         "type": "now"

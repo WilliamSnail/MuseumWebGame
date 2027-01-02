@@ -51,6 +51,7 @@
       "line": "w46-lost",
       "clue": "c-lost-name-slip",
       "title": "失物：壹個名字",
+      "layout": "two",
       "spine": "壹個名字",
       "unlock": {
         "type": "now"
@@ -68,6 +69,7 @@
       "id": "6b",
       "line": "w46-lost",
       "title": "沒署名的那壹張",
+      "layout": "two",
       "spine": "沒署名",
       "unlock": {
         "type": "find",

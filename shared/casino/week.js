@@ -3,7 +3,7 @@
 //  翊文 11-09：「賭場的那些收藏品之類的也可以有每週進度嗎，跟劇情整合」
 //
 //  內容寫在每週內容裡：content/weeks/<週>/week.json 的 casino（格式 content/README.md 第二節）：
-//    { "title", "intro", "items": [3～5 件 { id, name, desc, when: { type, n } }], "reward": { title, souvenir: { name, desc }, story: { title, pages } } }
+//    { "title", "intro", "items": [3～5 件 { id, name, desc, when: { type, n } }], "reward": { title, souvenir: { name, desc }, story: { title, pages, layout? } } }
 //  每天的 dN.json 可以再加 casino: { item: {…一件加碼的…}, note: "多一段話" }。
 //  收藏品就是賭場「財產」（紀念品）：條件達成就進錢包的 props，id 是 wk:週:收藏品 id。過了那週也留著。
 //
@@ -159,7 +159,7 @@ function wkReward(r) {
   return {
     title: [...r.title.trim()].slice(0, NUM.casino.titleMax).join(""),
     souvenir: { name: [...r.souvenir.name.trim()].slice(0, NUM.casino.titleMax).join(""), desc: typeof r.souvenir.desc === "string" ? [...r.souvenir.desc.trim()].slice(0, N.souvenirDescMax).join("") : "" },
-    story: { title: typeof st.title === "string" ? [...st.title.trim()].slice(0, 16).join("") : "", pages: pages.map(p => p.trim()) },
+    story: { title: typeof st.title === "string" ? [...st.title.trim()].slice(0, 16).join("") : "", pages: pages.map(p => p.trim()), ...(["two", "right", "one"].includes(st.layout) ? { layout: st.layout } : {}) },
   };
 }
 // pack：{ week: week.json, days: { 1: d1.json, … } }（story.js 的 storyLibrary 整理過的一週，或 copy_shared 打包給 Functions 的）
