@@ -206,7 +206,7 @@ button.st-item { cursor: pointer; min-height: 44px; }
 @keyframes timer { to { transform: scaleX(0); } }
 
 .reader { min-height: 380px; display: flex; align-items: center; justify-content: center; }
-.book { width: 100%; max-width: 560px; background: #fff; border: 1px solid var(--line); padding: 38px 44px 22px; box-shadow: 0 14px 34px rgba(0,0,0,.06); outline: none; touch-action: pan-y; }
+.book { width: 100%; max-width: 560px; background: #fff; border: 1px solid var(--line); padding: 38px 44px 22px; box-shadow: 0 14px 34px rgba(0,0,0,.06); outline: none; } .book, .book > .page { touch-action: pan-y pinch-zoom; } /* 直的捲頁，橫的拉著翻 */ .book.edge { cursor: grab; } .book.dragging, .book.dragging * { cursor: grabbing; user-select: none; } .book.dragging > .page { pointer-events: none; }
 .book:has(> .page-air) { position: relative; } .page-air { position: absolute; pointer-events: none; z-index: 3; } /* 翻頁的時候（core/ui_pageturn.js）：整張紙翻過去，按鈕留在最上面 */
 .book:has(> .page-air) > :is(.book-top, .book-nav, .book-gains, .book-map) { position: relative; z-index: 6; }
 .book-title { font-weight: 300; letter-spacing: .14em; font-size: 1.2rem; margin: 0 0 22px; }

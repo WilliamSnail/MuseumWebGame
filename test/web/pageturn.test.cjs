@@ -7,10 +7,26 @@ const fs = require("fs"), path = require("path"), assert = require("assert"), re
   let n = 0; pageReady(book); assert.equal(turnPage(book, 1, () => n++), false, "減少動態：不演"); assert.equal(n, 1, "字照樣換，只換一次");
   still = false; assert.equal(turnPage(book, 1, () => n++), false, "沒有顯示卡：不演"); assert.equal(n, 2);
 
+  // 斜著拉：紙要順順轉正，不能拉過某一點就突然跳成直的；紙頂也不能超出透明框（會被切平）
+  const { pageBend } = await import("../../web/src/fx/page_bend.js"), ROOM = +read("web/src/fx/page_3d.js").match(/ROOM = (\d+)/)[1];
+  for (const [W, h] of [[686, 405], [970, 591]]) {
+    const fat = Math.max(20, Math.min(62, W * 0.1)), B = pageBend(W, h, { fat, lift: Math.min(1, 900 * 30 / (h / 2 + 30) / (2 * fat)), room: ROOM });
+    for (const ay of [-h / 2, h / 2, 0, -h * 0.3]) for (const up of [50, 100, 150, 250, 350]) for (let x = W, was = null; x > -W; x -= 4) {
+      const t = B.tame([x, ay + (ay > 0 ? -1 : 1) * up * Math.min(1, (W - x) / (W * 0.9))], ay), b = B.bend(t, ay), deg = Math.atan2(b.uy, b.ux) * 180 / Math.PI, say = `${W}×${h} 抓 ${Math.round(ay)} 斜 ${up}，x=${Math.round(x)}`;
+      assert.ok(B.over(t, ay) < ROOM, say + "：超出透明框"); if (was != null && W - x > 40) assert.ok(Math.abs(deg - was) < 3, `${say}：拉 4 像素轉了 ${Math.abs(deg - was).toFixed(1)} 度`); was = deg;
+    }
+  }
+
   const ui = read("web/src/core/ui_pageturn.js"), fx = read("web/src/fx/page_3d.js"), room = read("web/src/core/ui_room.js"), css = read("web/src/css/core/ui.css");
   assert.ok(/import\("\.\.\/fx\/page_3d\.js"\)/.test(ui) && !/from "[^"]*(three|page_3d)/.test(ui + room), "three.js 翻開書才載");
   assert.equal((ui.match(/draw\(\);/g) || []).length, 2, "兩條路各換一次字：不能演、能演"); assert.ok(ui.indexOf("draw(); if (!old)") < ui.indexOf("x.pagePlay("), "先換字才演，不用等翻完");
-  assert.ok(/if \(now\) \{ now\.end\(\);/.test(ui), "翻到一半又按，上一張先收"); assert.ok(/!book\.isConnected\) \{ end\(\)/.test(fx) && /S\.end\(\); air\.remove\(\)/.test(fx), "書收起來就收乾淨");
+  assert.ok(/now = null; t\.end\(\)/.test(ui) && /turnPage\(book, d, draw\) \{\s+stop\(\);/.test(ui), "翻到一半又按，上一張先收"); assert.ok(/!book\.isConnected\) \{ end\(\)/.test(fx) && /S\.end\(\); air\.remove\(\)/.test(fx), "書收起來就收乾淨");
   assert.ok(/\.page-air \{[^}]*pointer-events: none/.test(css) && /\.book-nav[^{]*\{[^}]*z-index: 6/.test(css), "翻的時候按鈕在最上面、按得到"); assert.ok(+fx.match(/TURN_SEC = ([\d.]+)/)[1] <= 0.8, "常常要按，不能慢");
-  assert.ok(room.includes("turnPage(book, d, draw)")); console.log("pageturn ok");
+  assert.ok(room.includes("turnPage(book, d, draw)"));
+  // 拉著翻（決定 0309）
+  const show = room.slice(room.indexOf("const show = d =>"), room.indexOf('const book = h("div", { class: "book"')), fill = room.slice(room.indexOf("const fill ="), room.indexOf("const draw ="));
+  assert.ok(show && fill && !/onEnd|bookRead|snd\(|i \+=/.test(fill + show.slice(0, show.indexOf("keep()"))), "只露出來、還沒翻過去：頁數不動、不算讀完、沒有聲音");
+  assert.ok(/keep\(\) \{[^\n]*i \+= d;[^\n]*draw\(true\)/.test(show) && !/i \+=|draw\(/.test(show.slice(show.indexOf("drop()"), show.indexOf("keep()"))), "翻過去才算，彈回來不算");
+  assert.ok(/touch-action: pan-y/.test(css) && /pointercancel/.test(ui) && /visibilitychange/.test(ui), "直的照樣捲頁；被取消、切分頁會收掉");
+  assert.ok(/if \(go\) t\.keep\(\); t\.sheet\.fly\(go\)/.test(ui) && /if \(!t\.sheet\) \{ if \(ok && dx \* t\.d < -40\) o\.flip/.test(ui), "放手才換字；沒有顯示卡：拉超過 40 像素直接換"); console.log("pageturn ok");
 })().catch(e => { console.error(e); process.exit(1); });
