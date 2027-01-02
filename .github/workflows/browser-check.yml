@@ -32,6 +32,8 @@ on:
         value: ${{ jobs.sum.outputs.verdict }}
       screens:
         value: ${{ jobs.sum.outputs.screens }}
+      unfinished:
+        value: ${{ jobs.sum.outputs.unfinished }}
 
 permissions:
   contents: read
@@ -131,6 +133,7 @@ jobs:
     outputs:
       verdict: ${{ steps.s.outputs.verdict }}
       screens: ${{ steps.s.outputs.screens }}
+      unfinished: ${{ steps.s.outputs.unfinished }}
     steps:
       - uses: actions/checkout@v5
         timeout-minutes: 3
