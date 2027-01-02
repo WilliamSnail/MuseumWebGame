@@ -19,6 +19,9 @@ on:
       parallel:
         description: 一次最多開幾台（每天的檢查用，讓位子給別人；不寫就不限）
         default: ''
+      at:
+        description: 量哪一個版本（每天的檢查用，三種量同一版；不寫就是分支現在的）
+        default: ''
 
   # 給 ui-check-label.yml 叫的（貼標籤量畫面）
   workflow_call:
@@ -27,6 +30,7 @@ on:
       screens: { type: string, default: '' }
       sizes: { type: string, default: '' }
       parallel: { type: string, default: '' }
+      at: { type: string, default: '' }
     outputs:
       verdict:
         value: ${{ jobs.sum.outputs.verdict }}
@@ -37,7 +41,7 @@ on:
 
 permissions:
   contents: read
-  actions: read # 分工時看每天那次是不是在跑
+  actions: read # 分工時看哪些位子空著
 
 concurrency:
   group: browser-${{ github.ref }}-${{ inputs.kind }}
@@ -53,12 +57,18 @@ jobs:
     name: 分工
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # 分工一次一組：後面那組才看得到前面那組佔了哪些位子
+    concurrency:
+      group: browser-plan
+      queue: max
     outputs:
       jobs: ${{ steps.p.outputs.jobs }}
       n: ${{ steps.p.outputs.n }}
     steps:
       - uses: actions/checkout@v5
         timeout-minutes: 3
+        with:
+          ref: ${{ inputs.at || github.sha }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -66,14 +76,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PARALLEL: ${{ inputs.parallel }} # 只有每天那次會寫
-        run: |
-          # 每天那次在跑：PR 只排它不佔的位子（決定 0304）。查不到就當沒有
-          if [ -z "$PARALLEL" ]; then
-            export DAILY_ON=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/browser-daily.yml/runs?status=in_progress&per_page=1" --jq '.total_count > 0 | if . then 1 else 0 end' || echo 0)
-          fi
-          node tools/check/cloud_check.cjs plan >> "$GITHUB_OUTPUT"
+        run: node tools/check/cloud_check.cjs plan >> "$GITHUB_OUTPUT"
   run:
-    name: ${{ matrix.job.name }}
+    name: ${{ matrix.job.name }} 〔${{ matrix.job.slot }}〕
     needs: plan
     runs-on: ${{ matrix.job.os || 'windows-latest' }}
     timeout-minutes: ${{ matrix.job.max || 28 }}
@@ -90,6 +95,8 @@ jobs:
       - run: git config --global core.autocrlf false && git config --global core.longpaths true
       - uses: actions/checkout@v5
         timeout-minutes: 5
+        with:
+          ref: ${{ inputs.at || github.sha }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -137,6 +144,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         timeout-minutes: 3
+        with:
+          ref: ${{ inputs.at || github.sha }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22

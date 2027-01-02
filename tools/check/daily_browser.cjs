@@ -9,9 +9,10 @@ const fs = require("fs"), os = require("os"), path = require("path");
 const C = require("./cloud_check.cjs");
 const ROOT = path.join(__dirname, "..", ".."), OUT = path.join(ROOT, "daily_out");
 const KINDS = ["reach", "ui", "mid"], WF = "browser-check.yml", STATE = "daily-browser-state";
-const FROM = "06:30"; // 台灣時間
-const PARALLEL = 6; // 一次最多佔幾台：位子一共 15 台，留給別人
-const TURN_MIN = 240, TURN_EVERY = 5, KEEP = 60;
+// 台灣時間（01-02）：兩週 500 支 PR 裡最空的是早上 5～7 點；03:20～05:00 是每日內容。UNTIL 以後不開新的一種，剩下的明天先跑
+const FROM = "05:00", UNTIL = "07:00";
+const PARALLEL = C.DAILY; // 一次最多佔幾台：位子一共 15 台，留給別人
+const TURN_EVERY = 5, KEEP = 60;
 const TITLE = "自動流程失敗通報";
 
 // ---------- 要不要跑（純函式） ----------
@@ -21,12 +22,18 @@ function due(now, state, sha, force) {
   const day = taipei(now).slice(0, 10), hm = taipei(now).slice(11, 16);
   if (force) return { go: true, day, why: "手動按的" };
   if (hm < FROM) return { go: false, day, why: `還沒到 ${FROM}` };
+  if (hm >= UNTIL) return { go: false, day, why: `過了 ${UNTIL}，不拖到白天，明天再跑` };
   if (state.day === day) return { go: false, day, why: "今天看過了" };
   if (state.sha === sha) return { go: false, day, note: true, why: "上次檢查以後 main 沒有新的合併" };
   return { go: true, day, why: "main 有新的合併" };
 }
 // 別人有沒有在等。runs：瀏覽器檢查還沒跑完的那些 [{ status }]。有人在排、或已經兩組在跑，就讓人先
 const myTurn = runs => runs.filter(r => r.status === "in_progress").length < 2 && !runs.some(r => r.status !== "in_progress" && r.status !== "completed");
+
+// 還能不能開新的一次。手動按的不管時間
+const inTime = (now, force) => force || (taipei(now).slice(11, 16) >= FROM && taipei(now).slice(11, 16) < UNTIL);
+// 上次沒跑到的排前面
+const order = state => { const last = ((state.history || []).slice(-1)[0] || {}).missed || []; return [...KINDS.filter(k => last.includes(k)), ...KINDS.filter(k => !last.includes(k))]; };
 
 // ---------- 哪裡壞（純函式） ----------
 const NOID = "沒跑完";
@@ -40,7 +47,7 @@ function problems(kind, rows, texts, less, missing = []) {
   if (rows.length) for (const x of STOPS().judgeRows(rows).fresh) { const [id, what] = x.key.split("｜"); for (const z of x.sizes) add(id, what, z); }
   for (const t of texts) {
     const lines = t.split("\n"), head = /^# (.*?)｜結束碼 ([^｜]+)｜/.exec(lines[0]); if (!head) continue;
-    const [, job, code] = head, before = m.size, late = code.trim() === "null" || t.includes("分鐘還沒量完"); let at = null, hit = false;
+    const [, job, code] = head, before = m.size, late = code.trim() === "null" || /^✗ .*分鐘還沒量完/m.test(t); let at = null, hit = false;
     for (const l of lines.slice(1)) {
       const k = /^ {3}(\S+?)@(\S+?)（卡在：/.exec(l); // ui_check 一格超過時間
       if (k) { add(k[1], NOID, k[2], job); hit = true; continue; }
@@ -137,7 +144,7 @@ function writeState(state) {
   fs.writeFileSync(path.join(OUT, "state.json"), JSON.stringify(state, null, 1));
 }
 function waitGitHubTurn() {
-  for (let waited = 0; waited <= TURN_MIN; waited += TURN_EVERY) {
+  for (let waited = 0; inTime(Date.now(), process.env.DAILY_FORCE === "1"); waited += TURN_EVERY) {
     const runs = JSON.parse(gh(["api", `repos/${G().REPO}/actions/workflows/${WF}/runs?per_page=40`])).workflow_runs.filter(r => r.status !== "completed");
     if (myTurn(runs)) return true;
     if (waited % 30 === 0) console.log(`別人的檢查還在排（${runs.length} 組），讓他們先（等了 ${waited} 分鐘）`);
@@ -148,7 +155,7 @@ function waitGitHubTurn() {
 // 按一次、等完、抓回來判
 function once(kind, screens) {
   const jobs = C.plan(kind, screens);
-  const r = G().dispatch(WF, { kind, screens, sizes: "", parallel: PARALLEL }, { ref: branch(), maxMs: C.WAIT_MIN * 60000, noRetry: true, queueMin: 0, wait: C.waitOpts(), onId: (id, url) => console.log(url) });
+  const r = G().dispatch(WF, { kind, screens, sizes: "", parallel: PARALLEL, at: process.env.GITHUB_SHA || "" }, { ref: branch(), maxMs: C.WAIT_MIN * 60000, noRetry: true, queueMin: 0, wait: C.waitOpts(), onId: (id, url) => console.log(url) });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "daily_run_"));
   try {
     gh(["run", "download", String(r.id), "--repo", G().REPO, "-p", `out-${kind}-*`, "-D", dir], { ok: true });
@@ -165,7 +172,7 @@ function runKind(kind) {
   if (!a.list.length) return { kind, id: a.id, url: a.url, broken: [], unfinished: [], flaky: [] };
   const again = retryScreens(kind, a.list, a.parts);
   console.log(`沒過 ${a.list.length} 件，再跑一次（${again || "整組"}）`);
-  waitGitHubTurn();
+  if (!waitGitHubTurn()) return { kind, id: a.id, url: a.url, broken: [], unfinished: a.list, flaky: [] }; // 沒時間再跑一次：分不出是壞還是不穩
   const b = once(kind, again), j = judge(a.list, b.list);
   return Object.assign({ kind, id: b.id, url: b.url }, j);
 }
@@ -187,14 +194,14 @@ function main(argv) {
   const [cmd, kind] = argv, sha = (process.env.GITHUB_SHA || "").slice(0, 9);
   if (cmd === "plan") {
     const state = readState(), d = due(Date.now(), state, sha, process.env.DAILY_FORCE === "1");
-    console.log(d.why); output("go", d.go); output("note", !!d.note);
+    console.log(d.why); output("go", d.go); output("note", !!d.note); order(state).forEach((k, i) => output(`k${i + 1}`, k));
     if (d.note) writeState(Object.assign(state, { day: d.day }));
     return 0;
   }
   if (cmd === "run") {
     if (!KINDS.includes(kind)) throw new Error("要寫 " + KINDS.join("、"));
     const r = runKind(kind); fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, `${kind}.json`), JSON.stringify(r));
-    summary(r.missed ? [`${kind}：等了 ${TURN_MIN} 分鐘都輪不到，今天沒跑`] : [`${kind}：壞 ${r.broken.length} 件、沒跑完 ${r.unfinished.length} 件、不穩 ${r.flaky.length} 件`, ...r.broken.map(p => line(kind, p)), ...r.unfinished.map(p => "沒跑完 " + line(kind, p)), ...r.flaky.map(p => "不穩 " + line(kind, p))]);
+    summary(r.missed ? [`${kind}：到 ${UNTIL} 還輪不到，明天先跑`] : [`${kind}：壞 ${r.broken.length} 件、沒跑完 ${r.unfinished.length} 件、不穩 ${r.flaky.length} 件`, ...r.broken.map(p => line(kind, p)), ...r.unfinished.map(p => "沒跑完 " + line(kind, p)), ...r.flaky.map(p => "不穩 " + line(kind, p))]);
     return 0;
   }
   if (cmd === "report") {
@@ -213,5 +220,5 @@ function main(argv) {
   }
   console.log("用法：node tools/check/daily_browser.cjs history"); return 1;
 }
-module.exports = { due, myTurn, problems, retryScreens, partsOf, judge, issueText, tally, red, FROM, KINDS, PARALLEL };
+module.exports = { inTime, order, UNTIL, due, myTurn, problems, retryScreens, partsOf, judge, issueText, tally, red, FROM, KINDS, PARALLEL };
 if (require.main === module) { try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error("✗ " + e.message); process.exitCode = 1; } }

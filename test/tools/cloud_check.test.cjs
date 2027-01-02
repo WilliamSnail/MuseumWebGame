@@ -43,6 +43,19 @@ assert.deepStrictEqual(plan("mid", "腳本:bj_think").map(j => j.script), ["bj_t
   assert.strictEqual(new Set(slotted(plan("reach"), 3).map(j => j.slot)).size, plan("reach").length, "單獨跑一組時每台各有位子");
   assert.ok(SLOTS <= 15 && /group: browser-slot-\$\{\{ matrix\.job\.slot \}\}\s+queue: max/.test(read("browser-check.yml").replace(/\r/g, "")), "部署和 CI 要留得到機器");
   assert.ok(/types: \[closed\]/.test(read("browser-cancel.yml")) && /merged/.test(read("browser-cancel.yml"))); }
+// 空的位子先派（01-02：照編號綁死，量 3 分鐘排 20 分鐘）
+{ const { SLOTS, DAILY, slotted, busySlots } = require("../../tools/check/cloud_check.cjs"), of = l => l.map(j => j.slot), three = [{}, {}, {}];
+  const busy = busySlots(["1（9 種樣子） 〔0〕", "版面 / 大標誌 〔1〕", "版面 / 大標誌 〔1〕", "分工", "iPhone 〔mac〕"]); assert.deepStrictEqual([busy[0], busy[1], busy[2], busy.length], [1, 2, 0, SLOTS]);
+  assert.ok(of(slotted(three, 0, false, busy)).every(s => s > 1), "有空的就不排到有人的後面");
+  const full = Array(SLOTS).fill(2); full[7] = 0; full[9] = 1; assert.deepStrictEqual(of(slotted(three, 0, false, full)), [7, 7, 9], "排最少的");
+  assert.notStrictEqual(slotted([{}], 1)[0].slot, slotted([{}], 2)[0].slot, "兩組同時分工、都看到全空：照編號錯開");
+  assert.ok(of(slotted(Array(20).fill({}), 3, true)).every(s => s >= SLOTS - DAILY), "每天那次只用後面幾個，PR 一定有位子"); }
+// 重跑過了的不算沒量完；打錯的大小先擋
+{ const d = require("../tmp_dir.cjs").tmpDir("cloudchk_"); fs.writeFileSync(path.join(d, "a.txt"), "# 大標誌｜結束碼 0｜9 秒\n⚠ 重跑：大標誌 超過 9 分鐘停住了，換新的瀏覽器整份重跑一次\n都對");
+  assert.deepStrictEqual([sum("ui", d, 1).unfinished, sum("ui", d, 1).ok], [[], true]); }
+assert.throws(() => plan("ui", "lobby", "p375"), /可以填：phone、desktop/); assert.throws(() => plan("reach", "lobby", "phone"), /可以填/);
+assert.deepStrictEqual(plan("ui", "圖書館:拉著翻").map(j => j.name).sort(), ["圖書館:拉著翻", "圖書館:拉著翻:手機"]);
+assert.ok(!plan("ui").some(j => j.name.startsWith("圖書館:拉著翻")), "指名才跑的不會跟著全部一起跑");
 assert.ok(plan("reach").length <= TOP, "不要把 GitHub 的位子佔滿，別人的檢查會排隊");
 { const p = plan("reach", "lobby,signin", "p375"), n = R.SCREENS.filter(s => ["lobby", "signin"].includes(s.id)).length; assert.deepStrictEqual([got(p).length, p.length, plan("reach", "signin").length], [n, Math.ceil(n / 10), 1], "指名畫面又指名大小（PR）：一台約十種樣子"); const q = plan("reach", "lobby,signin"); assert.strictEqual(q.length, Math.min(limit, Math.ceil(got(q).length / 2)), "沒指名大小：一台至少兩種（最多 limit 台）"); } assert.deepStrictEqual(plan("bank", "一直更新").map(j => j.name), ["一直更新"], "銀行可以只重跑一份"); assert.throws(() => plan("bank", "沒有這份"), /沒有這一份/); assert.ok(plan("reach", "lobby", "p375")[0].cmd.join(" ").includes("--sizes p375"));
 assert.deepStrictEqual(deal([1, 2, 3, 4, 5], 2), [[1, 3, 5], [2, 4]]); assert.deepStrictEqual(deal([1], 9), [[1]]);

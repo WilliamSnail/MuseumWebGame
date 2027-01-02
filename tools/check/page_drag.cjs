@@ -25,7 +25,8 @@ const SIZES = [["電腦", 1366, 650, 0], ["大電腦", 1707, 850, 0], ["手機",
   const words = () => E("document.querySelector('.book .page').textContent.slice(0,24)");
   try {
     await send("Page.addScriptToEvaluateOnNewDocument", { source: HOOK });
-    for (const [n, w, h, ph] of SIZES) {
+    const only = arg("--only", "") && arg("--only").split(",");
+    for (const [n, w, h, ph] of SIZES.filter(s => !only || only.includes(s[0]))) {
       at = n; await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: ph ? 2 : 1, mobile: !!ph }); await send("Emulation.setTouchEmulationEnabled", { enabled: !!ph, maxTouchPoints: ph ? 5 : 0 });
       await send("Page.navigate", { url: `${srv.url}/?d=${Date.now()}&mock#book` }); if (!await until("!!document.querySelector('.book .book-arrow.next')", 40000)) { say(false, n + "：書沒有打開"); continue; }
       await E("document.body.classList.add('orient-skip');import('/src/fx/page_3d.js').then(()=>1)");
@@ -93,10 +94,10 @@ const SIZES = [["電腦", 1366, 650, 0], ["大電腦", 1707, 850, 0], ["手機",
       const m = await open(`const S=await import('/@fs/${require("path").join(__dirname, "../..").replace(/\\/g, "/")}/shared/story/themeshow.js'),N=Object.values(S.SHOW_NOTES).find(x=>x.pages.length>2);bookReader(box,N.title,N.pages,{onEnd:()=>{__end++}})`); await settle(); await turn(); await pic(n + "_策展手記"); say(m && (await num()).startsWith(T), n + "：策展手記也拉得過去");
       const errs = await E("__errs.join('｜')"); say(!errs, n + "：沒有出錯 " + errs); if (SLOW > 1) await send("Emulation.setCPUThrottlingRate", { rate: 1 });
     }
-    // 沒有顯示卡：沒有紙，手勢照樣換頁，只換字
-    at = "沒有顯示卡"; await send("Page.addScriptToEvaluateOnNewDocument", { source: "(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:g.call(this,k,...a)}})()" }); await send("Page.navigate", { url: `${srv.url}/?g=${Date.now()}&mock#book` }); await until("location.search.includes('?g=')&&!!document.querySelector('.book .book-arrow.next')", 40000); await sleep(1500);
+    // 沒有顯示卡：沒有紙，手勢照樣換頁，只換字（分兩份跑的時候跟電腦那份）
+    if (!only || only.includes("電腦")) { at = "沒有顯示卡"; await send("Page.addScriptToEvaluateOnNewDocument", { source: "(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:g.call(this,k,...a)}})()" }); await send("Page.navigate", { url: `${srv.url}/?g=${Date.now()}&mock#book` }); await until("location.search.includes('?g=')&&!!document.querySelector('.book .book-arrow.next')", 40000); await sleep(1500);
     const swipe = d => E(`(()=>{const b=document.querySelector('.book'),r=b.getBoundingClientRect(),e=(t,x)=>b.dispatchEvent(new PointerEvent(t,{pointerId:9,isPrimary:true,pointerType:'touch',clientX:r.left+r.width*.5+x,clientY:r.top+r.height*.5,bubbles:true}));e('pointerdown',0);e('pointermove',${d / 2});e('pointermove',${d});const air=!!document.querySelector('.page-air');e('pointerup',${d});return document.querySelector('.page-n').textContent+(air?'有紙':'')})()`);
-    const f = [await swipe(-25), await swipe(-80), await swipe(80)]; say(/^1／\d+$/.test(f[0]) && /^2／\d+$/.test(f[1]) && /^1／\d+$/.test(f[2]) && !await E("__errs.join('｜')"), "沒有顯示卡：橫著滑照樣換頁，滑太短不換（" + f.join("、") + "）");
+    const f = [await swipe(-25), await swipe(-80), await swipe(80)]; say(/^1／\d+$/.test(f[0]) && /^2／\d+$/.test(f[1]) && /^1／\d+$/.test(f[2]) && !await E("__errs.join('｜')"), "沒有顯示卡：橫著滑照樣換頁，滑太短不換（" + f.join("、") + "）"); }
   } finally { B.close(); if (srv.proc) srv.proc.kill(); }
   console.log(bad ? `有 ${bad} 件不對` : "都對"); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error("✗ " + e.stack); process.exit(1); });

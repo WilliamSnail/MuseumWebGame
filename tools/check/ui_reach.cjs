@@ -193,7 +193,8 @@ async function one(B, base, scr, size, wait) {
   await B.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!m, screenOrientation: turned(w, h) });
   await B.send("Emulation.setTouchEmulationEnabled", { enabled: !!m, maxTouchPoints: m ? 5 : 0 });
   const at = s => { B.at = s; }; // 沒回應的時候講得出停在哪一步（01-02：德州電腦版第壹次開偶爾 120 秒沒回應）
-  at("開網頁"); await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); B.takeErrors();
+  at("離開上一頁"); await B.send("Page.navigate", { url: "about:blank" }); await sleep(80); B.takeErrors();
+  at("開網頁");
   await B.send("Page.navigate", { url: `${base}/?uichk=${Date.now()}&taskbar${q ? "&" + q : ""}#${encodeURIComponent(id)}` });
   at("等畫面停下來"); await sleep(wait); await B.evaluate(SETTLED);
   await B.evaluate("document.body.classList.add('orient-skip')");
@@ -215,16 +216,16 @@ async function resize(B, size) {
   return look(B, size);
 }
 // 機器慢的時候，立體的偶爾一片黑：整頁重開一次。還是沒有才算沒過；重開過的印出來（print），不藏起來
-async function twice(f, keep) { try { return await f(); } catch (e) { if (!/沒有畫出來|沒有回應/.test(e.message)) throw e; keep(); return Object.assign(await f(), { redo: 1 }); } }
+async function twice(f, keep) { try { return await f(); } catch (e) { if (!/沒有畫出來|沒有回應/.test(e.message)) throw e; await keep(); return Object.assign(await f(), { redo: 1 }); } }
 const bad = r => !r.n || r.hscroll > 1 || ["hit", "float", "cut", "part", "lost", "nest", "hid", "clash", "thin"].some(k => (r[k] || []).length);
 // 一格最多等這麼久（毫秒）：網頁沒有回應就不等了，重開網頁再量。以前會一直等，一格卡住，整台等到時間到，那一台全部不算（12-25）
 const soon = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(`${typeof what === "function" ? what() : what} 等了 ${ms / 1000} 秒沒有回應`)), ms); })]).finally(() => clearTimeout(t)); };
 // 壹個畫面的好幾種大小：第壹種開網頁，後面的換大小；有問題的重開網頁再量
-async function many(B, base, screen, sizes, wait, push) {
+async function many(B, base, screen, sizes, wait, push, renew) {
   let first = true;
   for (const z of sizes) {
     let r = null, again = first; const was = [], t0 = Date.now();
-    try { if (!first) { r = await soon(resize(B, z), 60000, z).catch(() => null); again = !r || bad(r); } if (again) { r = await twice(() => soon(one(B, base, screen, z, wait), 120000, () => `${z}（停在「${B.at}」這一步）`), () => { was.push(...B.takeErrors()); console.log(`⚠ 重開網頁再量：${keyOf(screen)} ${z}（第壹次停在「${B.at}」）`); }); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
+    try { if (!first) { r = await soon(resize(B, z), 60000, z).catch(() => null); again = !r || bad(r); } if (again) { r = await twice(() => soon(one(B, base, screen, z, wait), 120000, () => `${z}（停在「${B.at}」這一步）`), async () => { was.push(...B.takeErrors()); console.log(`⚠ 換新的瀏覽器再量：${keyOf(screen)} ${z}（第壹次停在「${B.at}」）`); await renew(); }); if (!first) r.again = 1; } } catch (e) { r = { error: e.message }; }
     if (z === SW.SIZE && !r.error) await SW.swipe(B.evaluate, B.send, SHOTS && (async () => { await sleep(300); const s = await B.send("Page.captureScreenshot", { format: "jpeg", quality: 85 }), d = (s.result || s).data; if (d) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `到底_${keyOf(screen)}.jpg`.replace(/[\s\\/:*?"<>|]/g, "-")), Buffer.from(d, "base64")); } })).then(x => { r.swipe = x; r.swipefail = SW.fails(x); }, e => { r.swipe = { need: false, error: e.message }; console.log(`\n滑動量不了 ${keyOf(screen)}：${e.message}`); }); /* 手機滑不滑得動（ui_swipe.cjs） */
     if (screen.id === TN.SCREEN && !screen.js && TN.SIZES.includes(z) && !r.error) r.turn = await B.evaluate(TN.TURN);
     if (WHOLE) await soon(whole(B, screen, z), 10000, "拍照").catch(() => null); // 出錯的也拍：最需要看的就是那張（12-25）
@@ -248,7 +249,11 @@ async function main() {
   else if ((await U.serverIsHere(base)) !== true) throw new Error(`${base} 連不上，或不是這個資料夾開的（量到的會是別份程式）：不用給 --url，讓它自己開`); // 12-23：舊的本機網頁沒關掉，埠還佔著
   let done = false; process.on("exit", () => { if (!done) { console.log("✗ 還沒量完就結束了"); process.exitCode = 1; } });
   const total = list.length * sizes.length, rows = [], wait = +val("--wait", 600), out = val("--json", null), bare = a.includes("--no-images");
-  const run = async () => { const B = await U.openBrowser(true, bare ? ["--blink-settings=imagesEnabled=false"] : []); try { for (let j; (j = jobs.shift());) await many(B, base, j[0], j[1], wait, (z, r) => { rows.push(Object.assign({ id: keyOf(j[0]), size: z }, r)); process.stdout.write("."); if (out) fs.writeFileSync(out, JSON.stringify(rows)); }); } finally { B.close(); } };
+  // 立體的畫面吃得重：同一台最多兩個一起量，第三個先做輕的（01-02：三個一起，第壹次開網頁偶爾 120 秒沒回應）
+  let hot = 0; const big = j => /^(casino:德州|crate:board)/.test(keyOf(j[0])), next = () => { const i = jobs.findIndex(j => hot < 2 || !big(j)); return i < 0 ? null : jobs.splice(i, 1)[0]; };
+  const open = () => U.openBrowser(true, bare ? ["--blink-settings=imagesEnabled=false"] : []);
+  // 沒回應的瀏覽器在原地重開網頁也沒用：關掉開新的
+  const run = async () => { const B = await open(), renew = async () => { B.close(); Object.assign(B, await open()); }; try { for (let j; (j = next());) { const heavy = big(j); if (heavy) hot++; try { await many(B, base, j[0], j[1], wait, (z, r) => { rows.push(Object.assign({ id: keyOf(j[0]), size: z }, r)); process.stdout.write("."); if (out) fs.writeFileSync(out, JSON.stringify(rows)); }, renew); } finally { if (heavy) hot--; } } } finally { B.close(); } };
   try { await Promise.all(Array.from({ length: Math.min(3, +val("--jobs", 2)) }, run)); } finally { if (srv) srv.proc.kill(); }
   if (bare) { done = true; for (const l of unread(rows)) console.log(l); process.exit(rows.length !== total || rows.some(r => r.error) ? 1 : 0); }
   done = true; print(rows); { const s = slow(rows); if (s) console.log(s); } console.log(`花了 ${Math.round((Date.now() - t0) / 1000)} 秒${fast ? `（--fast：重開網頁確認 ${rows.filter(r => r.again).length} 格）` : ""}`); if (rows.length !== total) { console.log(`✗ 要量 ${total} 次，只量到 ${rows.length} 次`); process.exit(1); } process.exit(rows.some(r => r.error) ? 1 : 0);
