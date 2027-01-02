@@ -172,7 +172,7 @@ window.__fx={arm(on='.gl-over'){arm=on},held:()=>!!hold,step(ms){const end=hold+
         let at = 0; for (const ms of c.at) { await E(`__fx.step(${ms - at});1`); at = ms; await sleep(60); await pic(`${tag}_${ms}`); }
         for (let i = 0; i < 25 && await E("!!document.querySelector('.gl-over')"); i++) await E("__fx.step(200);1");
         await E("__fx.go();1"); await sleep(900); await pic(tag + "_完"); const errs = await E("__errs.join('｜')");
-        say(!(await E("!!document.querySelector('.gl-over,.got-fly')")), tag + "：演完收乾淨"); if (c.after) say(await until(c.after, 15000), tag + "：演完的樣子對"); say(!errs, `${tag}：沒有出錯 ${errs}`);
+        say(!(await E("!!document.querySelector('.gl-over,.got-fly')")), tag + "：演完收乾淨"); if (c.after) { const ok = await until(c.after, 15000); say(ok, tag + "：演完的樣子對" + (ok ? "" : "。" + await E(c.after).then(() => "", e => e.message.split("\n")[0]))); } say(!errs, `${tag}：沒有出錯 ${errs}`);
         } catch (err) {
           if (!stuck) throw err;
           if (SAME) console.log(`⚠ ${tag}：同一個瀏覽器超過 ${LIMIT} 秒沒回，停在 ${stuck}（只記錄）`); else say(false, `${tag}：超過 ${LIMIT} 秒，停在 ${stuck}`);
