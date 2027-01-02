@@ -47,7 +47,7 @@ function problems(kind, rows, texts, less, missing = []) {
   if (rows.length) for (const x of STOPS().judgeRows(rows).fresh) { const [id, what] = x.key.split("｜"); for (const z of x.sizes) add(id, what, z); }
   for (const t of texts) {
     const lines = t.split("\n"), head = /^# (.*?)｜結束碼 ([^｜]+)｜/.exec(lines[0]); if (!head) continue;
-    const [, job, code] = head, before = m.size, late = code.trim() === "null" || t.includes("分鐘還沒量完"); let at = null, hit = false;
+    const [, job, code] = head, before = m.size, late = code.trim() === "null" || /^✗ .*分鐘還沒量完/m.test(t); let at = null, hit = false;
     for (const l of lines.slice(1)) {
       const k = /^ {3}(\S+?)@(\S+?)（卡在：/.exec(l); // ui_check 一格超過時間
       if (k) { add(k[1], NOID, k[2], job); hit = true; continue; }
