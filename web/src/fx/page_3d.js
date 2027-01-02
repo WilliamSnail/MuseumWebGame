@@ -9,7 +9,7 @@ import { canvasOf, linear, loadImg, texOf } from "./gl_stage.js";
 import { overlayScene } from "./gl_props.js";
 
 export const TURN_SEC = 0.62;
-const AIR = 30, CELL = 13, FOLLOW = 15, GHOST = 0.07; // 上下多留幾像素；紙的格子多大；跟手指多緊（越小越慢半拍）；背面透出來的字多濃
+const AIR = 30, ROOM = 56, FAR = 900, SKY = 0.8, CELL = 13, FOLLOW = 15, GHOST = 0.07; // 翹起來最多高出書幾像素；斜著捲的角也算進去，透明框上下留多少；鏡頭多遠（gl_props.js）；紙平放時離底下多高；紙的格子多大；跟手指多緊（越小越慢半拍）；背面透出來的字多濃
 
 // ---------- 紙：圖書館的書是壹張紙的圖（border-image，css/rooms/origin.css），別的地方是漸層（css/core/theme.css 的 .book） ----------
 const sheets = new Map();
@@ -38,13 +38,13 @@ function nine(g, im, cut, rim, W, H) {
   const X = [[0, cut, 0, rim], [cut, im.width - 2 * cut, rim, W - 2 * rim], [im.width - cut, cut, W - rim, rim]], Y = [[0, cut, 0, rim], [cut, im.height - 2 * cut, rim, H - 2 * rim], [im.height - cut, cut, H - rim, rim]];
   for (const [sx, sw, x, w] of X) for (const [sy, sh, y, h] of Y) g.drawImage(im, sx, sy, sw, sh, x, y, w, h);
 }
-function paper(chars, { W, H, im, cut, rim }, see = 1) {
+function paper(chars, { W, H, im, cut, rim }, see = 1, dx = 0, dy = 0) {
   const s = Math.min(2, window.devicePixelRatio || 1);
   return texOf(canvasOf(Math.round(W * s), Math.round(H * s), g => {
     g.scale(s, s); if (im) nine(g, im, cut, rim, W, H); else {
     g.save(); g.translate(W / 2, H * 0.3); g.scale(W / 2, H * 0.7); const v = g.createRadialGradient(0, 0, 0, 0, 0, Math.SQRT2); v.addColorStop(0, "#FBF4E2"); v.addColorStop(0.9, "#EEDFBF"); g.fillStyle = v; g.fillRect(-1.1, -3, 2.2, 6); g.restore(); }
     g.globalAlpha = see; g.textBaseline = "alphabetic"; let font = "", up = 0, all = 0;
-    for (const t of chars) { if (t.font !== font) { g.font = font = t.font; const m = g.measureText("國"); up = m.fontBoundingBoxAscent; all = up + m.fontBoundingBoxDescent; } g.fillStyle = t.color; g.fillText(t.c, t.x, t.y + (t.h - all) / 2 + up); }
+    for (const t of chars) { if (t.font !== font) { g.font = font = t.font; const m = g.measureText("國"); up = m.fontBoundingBoxAscent; all = up + m.fontBoundingBoxDescent; } g.fillStyle = t.color; g.fillText(t.c, t.x - dx, Math.round((t.y - dy + (t.h - all) / 2 + up) * s) / s); }
   }));
 }
 
@@ -56,31 +56,33 @@ const c01 = v => Math.max(0, Math.min(1, v)), fall = v => { const u = 1 - c01(v)
 //   where()  紙邊現在要去哪；end()  馬上收掉；done 收掉的時候叫壹次（onEnd 換成別的）
 export function liftPage(book, d, old, cur, done = () => {}) {
   const back = d < 0, size = cur || old, { W, H: h } = size; if (W < 80 || h < 60) return null;
-  const air = document.createElement("div"); air.className = "page-air"; air.setAttribute("aria-hidden", "true"); air.style.inset = `${-book.clientTop - AIR}px ${-book.clientLeft}px`; book.append(air); // 比書高壹點：紙翹起來才不會被切掉
-  const S = overlayScene(air, 0, AIR + h / 2, { ambient: 0, sun: 0 }); if (!S) { air.remove(); return null; }
+  const air = document.createElement("div"); air.className = "page-air"; air.setAttribute("aria-hidden", "true"); const at = book.getBoundingClientRect(), dx = Math.round(at.left) - at.left, dy = Math.round(at.top) - at.top, tall = h + 2 * ROOM; // 書的位置常常帶小數，畫布對齊整數的像素、字照差的那壹點點挪過去畫，壹格對壹格才不會糊
+  air.style.cssText = `left:${dx - book.clientLeft}px;top:${dy - book.clientTop - ROOM}px;width:${W}px;height:${tall}px`; book.append(air); // 比書高壹點：紙翹起來才不會被切掉
+  const S = overlayScene(air, 0, ROOM + h / 2, { ambient: 0, sun: 0 }); if (!S) { air.remove(); return null; }
   const { scene, st } = S, plain = o => new MeshBasicMaterial({ toneMapped: false, transparent: true, alphaTest: 0.04, ...o });
   const nx = Math.min(56, Math.ceil(W / CELL)), ny = Math.min(56, Math.ceil(h / CELL)), geo = new PlaneGeometry(W, h, nx, ny).translate(W / 2, 0, 0), pos = geo.attributes.position, flat = pos.array.slice(), n = pos.count, tone = new BufferAttribute(new Float32Array(n * 3), 3); geo.setAttribute("color", tone);
-  const shown = back ? cur : old, front = new Mesh(geo, plain({ map: paper(shown.chars, size), vertexColors: true, side: FrontSide })), rear = new Mesh(geo, plain({ map: paper(shown.chars, size, GHOST), vertexColors: true, side: BackSide })); front.frustumCulled = rear.frustumCulled = false; front.renderOrder = rear.renderOrder = 2; scene.add(front, rear);
-  const dark = geo.clone(), ink = new BufferAttribute(new Float32Array(n * 4), 4); dark.setAttribute("position", new BufferAttribute(flat.slice(), 3)); dark.setAttribute("color", ink); // 影子：跟紙壹樣大的格子，只改每個點多黑，就不會畫到書外面
-  const shade = new Mesh(dark, new MeshBasicMaterial({ toneMapped: false, transparent: true, vertexColors: true, depthWrite: false })); shade.position.z = 0.4; shade.renderOrder = 1; scene.add(shade);
-  const under = back || !cur ? new Mesh(new PlaneGeometry(W, h), plain({ map: paper(back ? old.chars : [], size) })) : null; if (under) { under.position.set(W / 2, 0, 0); scene.add(under); } // 往回翻：還沒蓋到的地方要看到剛剛那壹頁
-  const fat = Math.max(20, Math.min(62, W * 0.1)), lift = Math.min(1, 900 * AIR / (h / 2 + AIR) / (2 * fat)); // 圓柱多粗；翹起來最高剛好到框的邊，不會被切平（900：鏡頭多遠，gl_props.js）
+  const shown = back ? cur : old, front = new Mesh(geo, plain({ map: paper(shown.chars, size, 1, dx, dy), vertexColors: true, side: FrontSide })), rear = new Mesh(geo, plain({ map: paper(shown.chars, size, GHOST, dx, dy), vertexColors: true, side: BackSide })); front.frustumCulled = rear.frustumCulled = false; front.renderOrder = rear.renderOrder = 2; scene.add(front, rear);
+  for (const m of [front, rear]) { const q = SKY / FAR; m.scale.set(1 - q, 1 - q, 1); m.position.set(W / 2 * q, 0, 0); } // 紙比底下高壹點點會看起來大壹點點，縮回來：平的時候跟網頁的字疊得剛剛好
+  const dark = geo.clone(), ink = new BufferAttribute(new Float32Array(n * 4), 4); dark.setAttribute("position", new BufferAttribute(flat.slice(), 3)); dark.setAttribute("color", ink); // 影子：跟紙壹樣大的格子，只改每個點多黑；照紙的圖裁，不會畫到毛邊外面
+  const shade = new Mesh(dark, new MeshBasicMaterial({ map: rear.material.map, toneMapped: false, transparent: true, vertexColors: true, depthWrite: false })); shade.position.z = 0.4; shade.renderOrder = 1; scene.add(shade);
+  const under = back || !cur ? new Mesh(new PlaneGeometry(W, h), plain({ map: paper(back ? old.chars : [], size, 1, dx, dy) })) : null; if (under) { under.position.set(W / 2, 0, 0); scene.add(under); } // 往回翻：還沒蓋到的地方要看到剛剛那壹頁
+  const fat = Math.max(20, Math.min(62, W * 0.1)), lift = Math.min(1, FAR * AIR / (h / 2 + AIR) / (2 * fat)); // 圓柱多粗；翹起來最高剛好到框的邊，不會被切平
   let ay = -h / 2, F = back ? [-W, ay] : [W, ay], T = [...F], fly = null, over = false, was = performance.now();
   // 紙黏在書背上：離書背的兩個角都不能比原來遠，拉過頭紙就繃住
   const bend = ([fx, fy]) => { const D = Math.hypot(W - fx, ay - fy), R = Math.max(0.01, Math.min(fat, D * 0.27, (2 * W - D) * 0.27 + 0.5)); return { D, R, ux: D > 0.5 ? (W - fx) / D : 1, uy: D > 0.5 ? (ay - fy) / D : 0, half: Math.PI * R, edge: (D + Math.PI * R) / 2 }; };
-  // 兩個角翻過來會不會跑到框外面（會被切平）
-  const wild = f => { const b = bend(f); return [h / 2, -h / 2].some(cy => { const s = (cy - ay) * b.uy + b.edge; return s > b.half && Math.abs(cy + (b.half - 2 * s) * b.uy) > h / 2 + AIR * 0.6; }); };
-  const hold = ([x, y]) => { for (const cy of [ay, h / 2, -h / 2]) { const r = Math.hypot(W, ay - cy), l = Math.hypot(x, y - cy); if (l > r) { x *= r / l; y = cy + (y - cy) * r / l; } }
-    if (wild([x, y])) { let a = 0, b = 1; for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (wild([x, ay + (y - ay) * m])) b = m; else a = m; } y = ay + (y - ay) * a; } // 斜得太多：少斜壹點
-    return [x, y]; };
+  const roll = (s, { R, half }) => (s <= 0 ? [s, 0] : s < half ? [R * Math.sin(s / R), R * (1 - Math.cos(s / R))] : [half - s, 2 * R]); // 離折線 s 的紙捲到哪、多高
+  const hold = ([x, y]) => { for (const cy of [ay, h / 2, -h / 2]) { const r = Math.hypot(W, ay - cy), l = Math.hypot(x, y - cy); if (l > r) { x *= r / l; y = cy + (y - cy) * r / l; } } return [x, y]; };
+  // 斜著捲的時候，上下兩邊有沒有哪壹點跑到框外面（會被切平）；靠近鏡頭會變大也算。有就少斜壹點
+  const wild = f => { const b = bend(f); if (b.D < 1) return false; for (const cy of [h / 2, -h / 2]) for (let i = 0; i <= 16; i++) { const s = (W * i / 16 - W) * b.ux + (cy - ay) * b.uy + b.edge, [to, z] = roll(s, b); if (Math.abs(cy + (to - s) * b.uy) * FAR / (FAR - SKY - z * lift) > h / 2 + ROOM - 4) return true; } return false; };
+  const tame = f => { if (!wild(f)) return f; let a = 0, b = 1; for (let i = 0; i < 8; i++) { const m = (a + b) / 2; if (wild([f[0], ay + (f[1] - ay) * m])) b = m; else a = m; } return [f[0], ay + (f[1] - ay) * a]; };
   const pose = () => {
-    const { D, R, ux, uy, half, edge } = bend(F), wide = 20 + R * 1.9, deep = D < 1 ? 0 : 0.66 - 0.22 * R / fat;
+    const B = bend(tame(F)), { D, R, ux, uy, half, edge } = B, wide = 20 + R * 1.9, deep = D < 1 ? 0 : 0.66 - 0.22 * R / fat;
     const p = pos.array, c = tone.array, k = ink.array;
     for (let i = 0; i < n; i++) {
-      const x = flat[i * 3], y = flat[i * 3 + 1], s = (x - W) * ux + (y - ay) * uy + edge; let to = s, z = 0, dim = 0;
+      const x = flat[i * 3], y = flat[i * 3 + 1], s = (x - W) * ux + (y - ay) * uy + edge, [to, z] = D >= 1 ? roll(s, B) : [s, 0]; let dim = 0;
       if (D >= 1 && s < half / 2) { const m = half - 2 * Math.min(0, s), qx = x + ux * m, qy = y + uy * m; dim = 0.7 * deep * fall(Math.hypot(Math.max(0, qx - W, -qx), Math.max(0, qy - h / 2, -qy - h / 2)) / wide) * (s > 0 ? 1 - 2 * s / half : 1); } // 翻過來那片的影子落在還平著的紙上
-      if (s > 0 && D >= 1) { const a = Math.min(Math.PI, s / R); to = s < half ? R * Math.sin(a) : half - s; z = R * (1 - Math.cos(a)); dim = Math.max(dim, 0.3 * Math.sin(a) ** 1.5 + (a > Math.PI / 2 ? 0.07 : 0)); }
-      p[i * 3] = x + (to - s) * ux; p[i * 3 + 1] = y + (to - s) * uy; p[i * 3 + 2] = 0.8 + z * lift;
+      if (s > 0 && D >= 1) { const a = Math.min(Math.PI, s / R); dim = Math.max(dim, 0.3 * Math.sin(a) ** 1.5 + (a > Math.PI / 2 ? 0.07 : 0)); }
+      p[i * 3] = x + (to - s) * ux; p[i * 3 + 1] = y + (to - s) * uy; p[i * 3 + 2] = SKY + z * lift;
       c[i * 3] = 1 - dim; c[i * 3 + 1] = 1 - dim * 1.12; c[i * 3 + 2] = 1 - dim * 1.4;
       k[i * 4] = 0.16; k[i * 4 + 1] = 0.08; k[i * 4 + 2] = 0.03; k[i * 4 + 3] = s > 0 ? deep * fall((s - R) / wide) : 0; // 底下那頁：靠折線的地方最黑，往外淡掉
     }
